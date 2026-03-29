@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: observabilitylab
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Demo API for observability labs with Spring Boot
+    version: 0.0.1-SNAPSHOT
+
+observability:
+  service-name: ${spring.application.name}
+  environment: local
