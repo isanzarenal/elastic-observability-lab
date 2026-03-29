@@ -1,8 +1,8 @@
 package com.isanz.observabilitylab.controller;
 
 import java.time.Instant;
-import java.util.UUID;
 
+import com.isanz.observabilitylab.logging.RequestIdFilter;
 import com.isanz.observabilitylab.model.ApiResponse;
 import com.isanz.observabilitylab.service.DemoService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,9 +30,9 @@ public class DemoController {
     }
 
     @GetMapping("/error")
-    public ResponseEntity<ApiResponse> error(HttpServletRequest request) {
-        return ResponseEntity.internalServerError()
-                .body(buildResponse(request, 500, demoService.errorMessage()));
+    public ResponseEntity<ApiResponse> error() {
+        demoService.errorMessage();
+        throw new IllegalStateException("Unreachable code");
     }
 
     @GetMapping("/random")
@@ -46,7 +46,12 @@ public class DemoController {
                 request.getRequestURI(),
                 status,
                 message,
-                UUID.randomUUID().toString()
+                getRequestId(request)
         );
+    }
+
+    private String getRequestId(HttpServletRequest request) {
+        Object requestId = request.getAttribute(RequestIdFilter.REQUEST_ID_ATTRIBUTE);
+        return requestId instanceof String value ? value : null;
     }
 }

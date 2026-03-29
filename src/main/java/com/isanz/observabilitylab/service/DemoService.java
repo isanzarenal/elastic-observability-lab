@@ -2,6 +2,7 @@ package com.isanz.observabilitylab.service;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+import com.isanz.observabilitylab.exception.DemoException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -17,7 +18,7 @@ public class DemoService {
     }
 
     public String errorMessage() {
-        throw new IllegalStateException("Error simulado");
+        throw new DemoException("Error simulado");
     }
 
     public String randomMessage() {
@@ -37,7 +38,7 @@ public class DemoService {
             Thread.sleep(delay);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("La espera simulada fue interrumpida", ex);
+            throw new DemoException("La espera simulada fue interrumpida");
         }
     }
 }
