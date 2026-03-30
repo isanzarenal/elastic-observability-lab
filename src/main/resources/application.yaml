@@ -21,5 +21,8 @@ info:
     version: 0.0.1-SNAPSHOT
 
 observability:
+  enabled: true
   service-name: ${spring.application.name}
   environment: local
+  elasticsearch-url: http://localhost:9200
+  logs-index: demo-api-logs
