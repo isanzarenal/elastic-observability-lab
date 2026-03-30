@@ -21,6 +21,26 @@ Services:
 - Elasticsearch: `http://localhost:9200`
 - Kibana: `http://localhost:5601`
 
+The Docker stack includes:
+
+- persistent Elasticsearch storage
+- persistent Kibana storage
+- automatic Kibana bootstrap to create the Data View for the demo logs
+
+## Persistence Notes
+
+Normal shutdown keeps data and Kibana saved objects:
+
+```powershell
+docker compose -f src/test/resources/docker/docker-compose.yml down
+```
+
+If you remove volumes, stored documents and Kibana configuration are deleted:
+
+```powershell
+docker compose -f src/test/resources/docker/docker-compose.yml down -v
+```
+
 ## Run the API
 
 ```powershell
@@ -63,12 +83,22 @@ Open:
 http://localhost:5601
 ```
 
-Create a Data View with:
+The Data View is created automatically during Docker startup with:
 
-- Index pattern: `demo-api-logs`
+- Index pattern: `demo-api-logs*`
 - Time field: `@timestamp`
 
 After that, open Discover and call the demo endpoints again to explore the indexed logs.
+
+## Re-run Kibana Bootstrap Manually
+
+If you need to recreate the Data View without rebuilding the whole stack:
+
+```powershell
+docker compose -f src/test/resources/docker/docker-compose.yml run --rm kibana-bootstrap
+```
+
+The bootstrap script is idempotent, so running it multiple times does not break the environment.
 
 ## Notes
 

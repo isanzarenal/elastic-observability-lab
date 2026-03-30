@@ -21,6 +21,18 @@ services:
       - elasticsearch
     ports:
       - "5601:5601"
+    volumes:
+      - kibana-data:/usr/share/kibana/data
+
+  kibana-bootstrap:
+    image: curlimages/curl:8.12.1
+    container_name: kibana-bootstrap
+    depends_on:
+      - kibana
+    entrypoint: ["/bin/sh", "/bootstrap/bootstrap-kibana.sh"]
+    volumes:
+      - ../../../../scripts/bootstrap-kibana.sh:/bootstrap/bootstrap-kibana.sh:ro
 
 volumes:
   elasticsearch-data:
+  kibana-data:
