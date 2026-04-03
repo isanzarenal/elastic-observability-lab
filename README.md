@@ -25,7 +25,7 @@ The Docker stack includes:
 
 - persistent Elasticsearch storage
 - persistent Kibana storage
-- automatic Kibana bootstrap to create the Data View for the demo logs
+- automatic Kibana bootstrap for the main Data Views
 
 ## Persistence Notes
 
@@ -49,33 +49,74 @@ docker compose -f src/test/resources/docker/docker-compose.yml down -v
 
 The application starts on `http://localhost:8080`.
 
-## Generate Traffic
-
-Useful endpoints:
+## Main Endpoints
 
 - `GET /api/demo/ok`
 - `GET /api/demo/slow`
 - `GET /api/demo/error`
 - `GET /api/demo/random`
+- `GET /api/demo/position`
 
-Example:
+Example traffic:
 
 ```powershell
 Invoke-WebRequest http://localhost:8080/api/demo/ok
 Invoke-WebRequest http://localhost:8080/api/demo/error
+Invoke-WebRequest http://localhost:8080/api/demo/position
 ```
 
-## Verify Logs in Elasticsearch
+## Trace ID in This PoC
 
-Check that documents are being indexed:
+- `X-Request-Id` identifies the local HTTP request.
+- `X-Trace-Id` identifies the full functional flow.
+- If `X-Trace-Id` is not provided, the application generates one automatically.
+- The API returns both IDs in headers and JSON responses.
+
+For `/api/demo/position`, the same `trace.id` is reused across multiple events so you can follow one functional flow in Kibana.
+
+## Logical Services Simulated
+
+The application stays as a single Spring Boot process but simulates these logical services:
+
+- `gateway`
+- `position`
+- `cards`
+- `loans`
+- `deposits`
+- `transfers`
+
+`/api/demo/position` triggers a composed flow across those logical services and produces correlated events in Elasticsearch.
+
+## Elasticsearch Indices
+
+- Application and flow events: `demo-api-logs`
+- Health events: `demo-api-health`
+
+Quick checks:
 
 ```powershell
 Invoke-RestMethod http://localhost:9200/demo-api-logs/_search
+Invoke-RestMethod http://localhost:9200/demo-api-health/_search
 ```
 
-The indexed documents use `@timestamp` as the time field and include request metadata such as method, path, status code, duration and request ID.
+## Kibana Data Views
 
-## Open Kibana
+The bootstrap creates these Data Views automatically:
+
+- `demo-api-logs*`
+- `demo-api-health*`
+
+Both use `@timestamp` as the time field.
+
+If you need to recreate them manually:
+
+```powershell
+docker compose -f src/test/resources/docker/docker-compose.yml run --rm kibana-bootstrap
+```
+
+The bootstrap script is idempotent.
+
+## Explore Traces in Kibana
 
 Open:
 
@@ -83,26 +124,35 @@ Open:
 http://localhost:5601
 ```
 
-The Data View is created automatically during Docker startup with:
+Recommended flow:
 
-- Index pattern: `demo-api-logs*`
-- Time field: `@timestamp`
+1. Open Discover with `demo-api-logs*`.
+2. Call `GET /api/demo/position`.
+3. Filter by `trace.id`.
+4. Add fields like `service.name`, `event.action`, `outcome` and `duration_ms`.
 
-After that, open Discover and call the demo endpoints again to explore the indexed logs.
+Useful filters:
 
-## Re-run Kibana Bootstrap Manually
+- `url.path : "/api/demo/position"`
+- `service.name : "cards"`
+- `event.category : "application"`
+- `trace.id : "<your-trace-id>"`
 
-If you need to recreate the Data View without rebuilding the whole stack:
+## Explore Health in Kibana
 
-```powershell
-docker compose -f src/test/resources/docker/docker-compose.yml run --rm kibana-bootstrap
-```
+Open Discover with `demo-api-health*`.
 
-The bootstrap script is idempotent, so running it multiple times does not break the environment.
+Useful filters:
+
+- `event.category : "health"`
+- `health.status : "UP"`
+- `health.status : "DOWN"`
+- `service.name : "loans"`
+
+Health events are generated periodically for the configured logical services, so the index should keep receiving fresh status documents while the application is running.
 
 ## Notes
 
-- Each request includes an `X-Request-Id` header.
-- Responses use a common JSON structure for success and error cases.
-- Each request generates a structured log line locally and also sends the event to Elasticsearch.
-- If Elasticsearch is unavailable, the API still responds normally and the ingestion failure is only logged locally.
+- Each request generates a structured event locally and also sends it to Elasticsearch.
+- If Elasticsearch is unavailable, the API still responds normally and ingestion failures are only logged locally.
+- Browser requests to `/favicon.ico` are handled with HTTP 200 to avoid noisy error traffic during manual testing.

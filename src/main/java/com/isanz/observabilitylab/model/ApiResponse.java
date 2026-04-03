@@ -7,6 +7,7 @@ public record ApiResponse(
         String path,
         int status,
         String message,
-        String requestId
+        String requestId,
+        String traceId
 ) {
 }

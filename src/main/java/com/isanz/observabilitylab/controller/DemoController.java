@@ -3,6 +3,7 @@ package com.isanz.observabilitylab.controller;
 import java.time.Instant;
 
 import com.isanz.observabilitylab.logging.RequestIdFilter;
+import com.isanz.observabilitylab.logging.TraceIdFilter;
 import com.isanz.observabilitylab.model.ApiResponse;
 import com.isanz.observabilitylab.service.DemoService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -46,12 +47,18 @@ public class DemoController {
                 request.getRequestURI(),
                 status,
                 message,
-                getRequestId(request)
+                getRequestId(request),
+                getTraceId(request)
         );
     }
 
     private String getRequestId(HttpServletRequest request) {
         Object requestId = request.getAttribute(RequestIdFilter.REQUEST_ID_ATTRIBUTE);
         return requestId instanceof String value ? value : null;
+    }
+
+    private String getTraceId(HttpServletRequest request) {
+        Object traceId = request.getAttribute(TraceIdFilter.TRACE_ID_ATTRIBUTE);
+        return traceId instanceof String value ? value : null;
     }
 }

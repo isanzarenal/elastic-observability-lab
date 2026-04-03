@@ -26,3 +26,14 @@ observability:
   environment: local
   elasticsearch-url: http://localhost:9200
   logs-index: demo-api-logs
+  trace-header-name: X-Trace-Id
+  health-index: demo-api-health
+  health-enabled: true
+  health-interval-ms: 15000
+  health-services:
+    - gateway
+    - position
+    - cards
+    - loans
+    - deposits
+    - transfers

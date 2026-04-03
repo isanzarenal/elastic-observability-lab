@@ -28,24 +28,43 @@ class ObservabilitylabApplicationTests {
         mockMvc.perform(get("/api/demo/ok"))
                 .andExpect(status().isOk())
                 .andExpect(header().exists("X-Request-Id"))
+                .andExpect(header().exists("X-Trace-Id"))
                 .andExpect(jsonPath("$.timestamp", notNullValue()))
                 .andExpect(jsonPath("$.path").value("/api/demo/ok"))
                 .andExpect(jsonPath("$.status").value(200))
                 .andExpect(jsonPath("$.message").value("Request procesada correctamente"))
-                .andExpect(jsonPath("$.requestId", notNullValue()));
+                .andExpect(jsonPath("$.requestId", notNullValue()))
+                .andExpect(jsonPath("$.traceId", notNullValue()));
     }
 
     @Test
     void errorEndpointReturnsStructuredErrorResponse() throws Exception {
-        mockMvc.perform(get("/api/demo/error").header("X-Request-Id", "test-request-id"))
+        mockMvc.perform(get("/api/demo/error")
+                        .header("X-Request-Id", "test-request-id")
+                        .header("X-Trace-Id", "test-trace-id"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(header().string("X-Request-Id", "test-request-id"))
+                .andExpect(header().string("X-Trace-Id", "test-trace-id"))
                 .andExpect(jsonPath("$.timestamp", notNullValue()))
                 .andExpect(jsonPath("$.path").value("/api/demo/error"))
                 .andExpect(jsonPath("$.status").value(500))
                 .andExpect(jsonPath("$.error").value("Internal Server Error"))
                 .andExpect(jsonPath("$.message").value("Error simulado"))
-                .andExpect(jsonPath("$.requestId").value("test-request-id"));
+                .andExpect(jsonPath("$.requestId").value("test-request-id"))
+                .andExpect(jsonPath("$.traceId").value("test-trace-id"));
+    }
+
+    @Test
+    void positionEndpointReturnsAggregatedResponseAndPropagatesTraceId() throws Exception {
+        mockMvc.perform(get("/api/demo/position").header("X-Trace-Id", "position-trace-id"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Trace-Id", "position-trace-id"))
+                .andExpect(jsonPath("$.timestamp", notNullValue()))
+                .andExpect(jsonPath("$.path").value("/api/demo/position"))
+                .andExpect(jsonPath("$.status").value(200))
+                .andExpect(jsonPath("$.message", notNullValue()))
+                .andExpect(jsonPath("$.requestId", notNullValue()))
+                .andExpect(jsonPath("$.traceId").value("position-trace-id"));
     }
 
     @Test

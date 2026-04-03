@@ -3,6 +3,7 @@ package com.isanz.observabilitylab.exception;
 import java.time.Instant;
 
 import com.isanz.observabilitylab.logging.RequestIdFilter;
+import com.isanz.observabilitylab.logging.TraceIdFilter;
 import com.isanz.observabilitylab.model.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -40,7 +41,8 @@ public class GlobalExceptionHandler {
                 status.value(),
                 status.getReasonPhrase(),
                 message,
-                getRequestId(request)
+                getRequestId(request),
+                getTraceId(request)
         );
         return ResponseEntity.status(status).body(response);
     }
@@ -48,5 +50,10 @@ public class GlobalExceptionHandler {
     private String getRequestId(HttpServletRequest request) {
         Object requestId = request.getAttribute(RequestIdFilter.REQUEST_ID_ATTRIBUTE);
         return requestId instanceof String value ? value : null;
+    }
+
+    private String getTraceId(HttpServletRequest request) {
+        Object traceId = request.getAttribute(TraceIdFilter.TRACE_ID_ATTRIBUTE);
+        return traceId instanceof String value ? value : null;
     }
 }

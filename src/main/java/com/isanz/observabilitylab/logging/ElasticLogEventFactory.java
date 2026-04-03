@@ -19,7 +19,9 @@ public class ElasticLogEventFactory {
     public ElasticLogEvent create(HttpServletRequest request, int statusCode, long durationMs) {
         return new ElasticLogEvent(
                 Instant.now(),
+                new ElasticLogEvent.Trace(getTraceId(request)),
                 new ElasticLogEvent.Service(observabilityProperties.serviceName()),
+                new ElasticLogEvent.Event("event", "application", "request.completed"),
                 observabilityProperties.environment(),
                 new ElasticLogEvent.Log(statusCode >= 500 ? "ERROR" : "INFO"),
                 "HTTP request processed",
@@ -30,6 +32,7 @@ public class ElasticLogEventFactory {
                 new ElasticLogEvent.Url(request.getRequestURI()),
                 durationMs,
                 new ElasticLogEvent.Request(getRequestId(request)),
+                null,
                 statusCode >= 400 ? "FAILURE" : "SUCCESS"
         );
     }
@@ -37,5 +40,10 @@ public class ElasticLogEventFactory {
     private String getRequestId(HttpServletRequest request) {
         Object requestId = request.getAttribute(RequestIdFilter.REQUEST_ID_ATTRIBUTE);
         return requestId instanceof String value ? value : null;
+    }
+
+    private String getTraceId(HttpServletRequest request) {
+        Object traceId = request.getAttribute(TraceIdFilter.TRACE_ID_ATTRIBUTE);
+        return traceId instanceof String value ? value : null;
     }
 }

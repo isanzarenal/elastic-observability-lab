@@ -8,6 +8,7 @@ public record ApiErrorResponse(
         int status,
         String error,
         String message,
-        String requestId
+        String requestId,
+        String traceId
 ) {
 }

@@ -3,10 +3,10 @@
 set -eu
 
 KIBANA_URL="${KIBANA_URL:-http://kibana:5601}"
-DATA_VIEW_TITLE="${DATA_VIEW_TITLE:-demo-api-logs*}"
 TIME_FIELD_NAME="${TIME_FIELD_NAME:-@timestamp}"
 MAX_ATTEMPTS="${MAX_ATTEMPTS:-30}"
 SLEEP_SECONDS="${SLEEP_SECONDS:-5}"
+DATA_VIEWS="${DATA_VIEWS:-demo-api-logs*,demo-api-health*}"
 
 echo "Waiting for Kibana at ${KIBANA_URL}..."
 
@@ -28,32 +28,45 @@ if [ "$attempt" -gt "$MAX_ATTEMPTS" ]; then
   exit 1
 fi
 
-existing_count="$(curl -s "${KIBANA_URL}/api/saved_objects/_find?type=index-pattern&search_fields=title&search=${DATA_VIEW_TITLE}" \
-  -H "kbn-xsrf: true" \
-  | sed -n 's/.*"total":[[:space:]]*\([0-9][0-9]*\).*/\1/p' \
-  | head -n 1)"
+create_data_view() {
+  data_view_title="$1"
 
-if [ "${existing_count:-0}" -gt 0 ]; then
-  echo "Data View already exists: ${DATA_VIEW_TITLE}"
-  exit 0
-fi
+  existing_count="$(curl -s "${KIBANA_URL}/api/saved_objects/_find?type=index-pattern&search_fields=title&search=${data_view_title}" \
+    -H "kbn-xsrf: true" \
+    | sed -n 's/.*"total":[[:space:]]*\([0-9][0-9]*\).*/\1/p' \
+    | head -n 1)"
 
-response_code="$(curl -s -o /tmp/kibana-bootstrap-response.json -w "%{http_code}" \
-  -X POST "${KIBANA_URL}/api/data_views/data_view" \
-  -H "Content-Type: application/json" \
-  -H "kbn-xsrf: true" \
-  -d "{
-    \"data_view\": {
-      \"title\": \"${DATA_VIEW_TITLE}\",
-      \"timeFieldName\": \"${TIME_FIELD_NAME}\"
-    }
-  }")"
+  if [ "${existing_count:-0}" -gt 0 ]; then
+    echo "Data View already exists: ${data_view_title}"
+    return 0
+  fi
 
-if [ "$response_code" = "200" ] || [ "$response_code" = "201" ]; then
-  echo "Data View created: ${DATA_VIEW_TITLE}"
-  exit 0
-fi
+  response_code="$(curl -s -o /tmp/kibana-bootstrap-response.json -w "%{http_code}" \
+    -X POST "${KIBANA_URL}/api/data_views/data_view" \
+    -H "Content-Type: application/json" \
+    -H "kbn-xsrf: true" \
+    -d "{
+      \"data_view\": {
+        \"title\": \"${data_view_title}\",
+        \"timeFieldName\": \"${TIME_FIELD_NAME}\"
+      }
+    }")"
 
-echo "Failed to create Data View. HTTP status: ${response_code}"
-cat /tmp/kibana-bootstrap-response.json
-exit 1
+  if [ "$response_code" = "200" ] || [ "$response_code" = "201" ]; then
+    echo "Data View created: ${data_view_title}"
+    return 0
+  fi
+
+  echo "Failed to create Data View ${data_view_title}. HTTP status: ${response_code}"
+  cat /tmp/kibana-bootstrap-response.json
+  return 1
+}
+
+OLD_IFS="$IFS"
+IFS=','
+set -- $DATA_VIEWS
+IFS="$OLD_IFS"
+
+for data_view_title in "$@"; do
+  create_data_view "$data_view_title"
+done
